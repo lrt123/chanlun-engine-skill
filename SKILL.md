@@ -44,6 +44,23 @@ python scripts/make_testdata.py && python scripts/chan_engine.py --symbol TEST -
 - `ma`: 均线值与状态（long排列/缠绕）——缠师早期均线系统的日K落地
 - `caveats`: 口径声明，报告中必须保留其要点
 
+## 固定输出模板（保底路径：任何模型照此填空即为合格输出）
+
+引擎 JSON 的 `summary` 字段是**预拼好的成品结论句**，直接引用，禁止改写数值：
+
+```
+【{symbol} 缠论结构 · {asof}】
+结构定位: {summary.day}
+大级别: {summary.week}
+均线: {summary.ma}
+信号: {summary.signal}
+失效条件: {逐条列 invalidations 的 rule + px}
+口径: 日-周近似缠论(structure_proxy), 未确认信号次日可能消失。
+```
+
+有余力的模型在模板之后追加"多义性分解"（条件树叙述）；没把握就只出模板——
+模板本身已是合格交付，错误的发挥不如不发挥。
+
 ## 解读姿态（你的正确位置）
 
 - **多义性分解**：基于 `sure:false` 分支与未完成笔，枚举"若走A则结构演化为…若走B则…"的条件树——在引擎给出的候选之上枚举，不自创结构

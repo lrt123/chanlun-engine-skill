@@ -217,6 +217,9 @@ def run(symbol, rows, tail_days=2):
             "entangled": bool(spread is not None and spread < 0.02),  # 均线缠绕近似(11-14课"吻")
         }
 
+    summary = make_summary(symbol, last_date, last_close, day_x, week_x, fresh,
+                           confluence, mas, ma_state)
+
     out = {
         "contract": CONTRACT,
         "meta": {
@@ -236,6 +239,7 @@ def run(symbol, rows, tail_days=2):
             {"bsp": b, "invalidation": invalidation_for(
                 b, day_x["zs"], {r["date"]: r["low"] for r in rows[-10:]})} for b in fresh
         ],
+        "summary": summary,
         "caveats": [
             "日-周两级近似缠论(structure_proxy): 无分钟K, 无次级别确认, 日线笔为最小结构单元",
             "最新笔/买卖点 sure=false 属'当前帧'语义, 次日新K可能使其消失或位移",
@@ -244,6 +248,59 @@ def run(symbol, rows, tail_days=2):
         ],
     }
     return out
+
+
+_POS_TXT = {"above_zs": "中枢上方", "in_zs": "中枢区间内", "below_zs": "中枢下方"}
+_DIR_TXT = {"UP": "向上", "DOWN": "向下"}
+
+
+def make_summary(symbol, last_date, last_close, day_x, week_x, fresh, confluence, mas, ma_state):
+    """确定性拼装成品结论句 — 弱模型可整句照抄, 保底平均水平输出"""
+    s = {}
+    # 日线一句话
+    parts = []
+    if day_x["bi"]:
+        b = day_x["bi"][-1]
+        parts.append(f"最近一笔{_DIR_TXT.get(b['dir'], b['dir'])}"
+                     f"({b['b']}起, {'已确认' if b['sure'] else '未确认·当前帧'})")
+    if day_x["zs"]:
+        z = day_x["zs"][-1]
+        parts.append(f"现价{last_close}位于最近中枢[{z['zd']}, {z['zg']}]的"
+                     f"{_POS_TXT.get(day_x['pos_vs_last_zs'], '未知位置')}")
+    if day_x["bsp"]:
+        p = day_x["bsp"][-1]
+        parts.append(f"最近{'买' if p['bs'] == 'B' else '卖'}点为{p['d']}的{p['type']}类"
+                     f"({'已确认' if p['sure'] else '未确认'})")
+    s["day"] = f"{symbol} 日线({last_date}): " + ("; ".join(parts) if parts else "结构要素不足")
+    # 周线一句话
+    wp = []
+    if week_x["seg"]:
+        g = week_x["seg"][-1]
+        wp.append(f"当前线段{_DIR_TXT.get(g['dir'], g['dir'])}")
+    if week_x["zs"]:
+        z = week_x["zs"][-1]
+        wp.append(f"周线中枢[{z['zd']}, {z['zg']}]")
+    if week_x["bi"]:
+        b = week_x["bi"][-1]
+        wp.append(f"最近周线笔{_DIR_TXT.get(b['dir'], b['dir'])}")
+    s["week"] = "周线: " + ("; ".join(wp) if wp else "结构要素不足(历史太短)")
+    # 信号一句话
+    if fresh:
+        kinds = ", ".join(f"{b['d']}出现{b['type']}类{'买' if b['bs'] == 'B' else '卖'}点"
+                          f"({'已确认' if b['sure'] else '未确认·次日可能消失'})" for b in fresh)
+        s["signal"] = f"新鲜信号: {kinds}。属候选而非确认, 失效价位见 invalidations。"
+    else:
+        s["signal"] = "最近交易日无新鲜买卖点。"
+    if confluence:
+        s["signal"] += f" 周-日同向共振{len(confluence)}处(粗糙区间套)。"
+    # 均线一句话
+    if ma_state:
+        m = []
+        m.append("均线多头排列(5>20>60)" if ma_state["long"] else "均线非多头排列")
+        if ma_state["entangled"]:
+            m.append("5-20缠绕(乖离<2%, 变盘观察)")
+        s["ma"] = "; ".join(m)
+    return s
 
 
 def load_csv(path):
