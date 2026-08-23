@@ -1,0 +1,58 @@
+---
+name: chanlun-structure
+description: 缠论结构引擎技能——用确定性脚本(chan.py内核)从日K计算分型/笔/线段/中枢/三类买卖点/背驰，输出固定JSON契约，LLM只在结构之上解读。适用于A股个股结构定位、全市场买卖点扫描、复盘报告中的结构坐标层。触发词：缠论、笔、线段、中枢、买卖点、背驰、结构分析。
+---
+
+# 缠论结构引擎 (chanlun-structure)
+
+脚本算一切结构，你（LLM）只在结构之上说话。这不是风格偏好，是实证结论：
+两套确定性引擎对拍，中枢对齐率仅 0.0-0.42——缠论结构对算法口径极度敏感，
+心算结构 = 引入一套不可复现、无不变量校验的第三口径。
+
+## 硬性禁令（违反即错误）
+
+1. 禁止从原始K线心算/目测任何缠论结构（分型、笔、线段、中枢、买卖点、背驰）
+2. 禁止引用引擎 JSON 中不存在的结构
+3. 禁止把 `sure:false` 的候选升格为"确认"——它是"当前帧"形态学语义，次日可能消失
+4. 禁止输出 buy/sell 等指令性语言，只输出「候选 / 观察 / 失效条件」
+5. 每个信号必须先写失效条件（引擎已给出 `invalidations` 数值），再谈其他
+
+## 使用流程
+
+```bash
+# 首次: 安装引擎 vendor (chan.py @429d6ed, MIT)
+bash scripts/setup_vendor.sh          # Windows: scripts/setup_vendor.ps1
+
+# 单股结构 (输入日K前复权; CSV列: date,open,high,low,close,volume[,amount])
+python scripts/chan_engine.py --symbol 600519.SH --csv day.csv
+python scripts/chan_engine.py --symbol 600519.SH --duckdb data/market.duckdb  # 同花顺marketdb
+
+# 全市场扫描 (最近tail_days根K出现买卖点的候选)
+python scripts/scan_market.py --duckdb data/market.duckdb --out data/
+
+# 无真实数据时的自测
+python scripts/make_testdata.py && python scripts/chan_engine.py --symbol TEST --csv testdata.csv
+```
+
+## 输出契约 chanlun_structure_v1（你消费的唯一事实源）
+
+- `day/week`: 各级别的 `bi`(笔) `seg`(线段) `zs`(中枢: zg/zd/gg/dd) `bsp`(买卖点: 1,1p,2,2s,3a,3b)
+  `pos_vs_last_zs`(现价对最近中枢: above/in/below)
+- `signals.fresh_bsp`: 最近K线上的新鲜买卖点（选股信号，全部是候选非确认）
+- `signals.week_day_confluence`: 周-日粗糙区间套共振
+- `invalidations`: 每个新鲜信号的失效价位（数值，直接引用）
+- `ma`: 均线值与状态（long排列/缠绕）——缠师早期均线系统的日K落地
+- `caveats`: 口径声明，报告中必须保留其要点
+
+## 解读姿态（你的正确位置）
+
+- **多义性分解**：基于 `sure:false` 分支与未完成笔，枚举"若走A则结构演化为…若走B则…"的条件树——在引擎给出的候选之上枚举，不自创结构
+- **结构叙事**：当前操作级别、中枢位置、背驰状态、离最近买卖点的距离
+- **能力边界**（必要时向用户申明）：本引擎是日-周两级"近似缠论"(structure_proxy)——
+  无分钟K→无次级别确认；背驰=MACD peak法(rate<0.9)是第24课"辅助判断"的量化近似；
+  严格区间套/同级别分解/中阴阶段不做结构计算，只做叙述性提示
+
+## 深入阅读
+
+- [references/chanlun-core.md](references/chanlun-core.md) — 理论完备性16项清单，全部锚定原文课号
+- [references/engine-notes.md](references/engine-notes.md) — 引擎口径、配置陷阱、契约字段明细
