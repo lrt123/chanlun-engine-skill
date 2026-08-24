@@ -1,7 +1,5 @@
 # chanlun-engine-skill · 让 AI 帮你做缠论分析
 
-[![Install with skills](https://skills.sh/b/adsorgcn/chanlun-engine-skill)](https://skills.sh/adsorgcn/chanlun-engine-skill)
-
 把缠中说禅《教你炒股票》108 课里的核心结构（分型、笔、线段、中枢、三类买卖点、背驰）做成了确定性程序。你的 AI 助手（WorkBuddy、Claude Code、Codex、OpenClaw）装上这个技能后，就能对任意一只 A 股自动画出缠论结构，指出当前的买卖点候选，并用人话讲清楚：**现在处于什么位置、信号什么情况下失效**。
 
 ## 它能帮你做什么
