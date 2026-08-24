@@ -217,8 +217,14 @@ def run(symbol, rows, tail_days=2):
             "entangled": bool(spread is not None and spread < 0.02),  # 均线缠绕近似(11-14课"吻")
         }
 
+    invalidations = [
+        {"bsp": b, "invalidation": invalidation_for(
+            b, day_x["zs"], {r["date"]: r["low"] for r in rows[-10:]})} for b in fresh
+    ]
+    verdict = make_verdict(day_x, fresh, last_close, invalidations)
     summary = make_summary(symbol, last_date, last_close, day_x, week_x, fresh,
                            confluence, mas, ma_state)
+    summary["verdict"] = verdict_sentence(verdict)
 
     out = {
         "contract": CONTRACT,
@@ -235,10 +241,8 @@ def run(symbol, rows, tail_days=2):
             "week_day_confluence": confluence,
             "actionable_date": "次一交易日(信号基于已收盘K线, 防前视)",
         },
-        "invalidations": [
-            {"bsp": b, "invalidation": invalidation_for(
-                b, day_x["zs"], {r["date"]: r["low"] for r in rows[-10:]})} for b in fresh
-        ],
+        "verdict": verdict,
+        "invalidations": invalidations,
         "summary": summary,
         "caveats": [
             "日-周两级近似缠论(structure_proxy): 无分钟K, 无次级别确认, 日线笔为最小结构单元",
@@ -252,6 +256,83 @@ def run(symbol, rows, tail_days=2):
 
 _POS_TXT = {"above_zs": "中枢上方", "in_zs": "中枢区间内", "below_zs": "中枢下方"}
 _DIR_TXT = {"UP": "向上", "DOWN": "向下"}
+
+
+def make_verdict(day_x, fresh, last_close, invalidations):
+    """四态操作判定(确定性规则, 缠论买卖点即操作点): 买入候选/持有/卖出减仓/等待观察
+    持仓者与空仓者分别给答案; 每个判定带止损或触发条件。脚本算判定, LLM 只转述。"""
+    zs = day_x["zs"][-1] if day_x["zs"] else None
+    bi_dir = day_x["bi"][-1]["dir"] if day_x["bi"] else None
+    pos = day_x["pos_vs_last_zs"]
+    buys = [b for b in fresh if b["bs"] == "B"]
+    sells = [b for b in fresh if b["bs"] == "S"]
+    stop = None
+    for iv in invalidations:
+        if iv.get("invalidation") and iv["invalidation"].get("px") is not None:
+            stop = iv["invalidation"]["px"]
+            break
+
+    if sells:
+        t = ",".join(b["type"] for b in sells)
+        return {"action": "卖出/减仓",
+                "for_holder": f"出现{t}类卖点, 按缠论规则应减仓或离场",
+                "for_watcher": "不介入",
+                "stop_px": None,
+                "watch": [f"若后续放量收复并站稳中枢上沿 {zs['zg'] if zs else '前高'} 之上, 重新评估"]}
+    if buys:
+        t = ",".join(b["type"] for b in buys)
+        sure = all(b["sure"] for b in buys)
+        return {"action": "买入候选",
+                "for_holder": "已持有则继续持有, 止损上移至失效价位",
+                "for_watcher": f"出现{t}类买点{'(已确认)' if sure else '(未确认, 次日可能消失)'}, "
+                               f"可考虑介入, 严格以失效价位为止损",
+                "stop_px": stop,
+                "watch": ["次日大幅低开(超过3%)则放弃本信号",
+                          f"跌破失效价位 {stop if stop is not None else '(见invalidations)'} 即认错离场"]}
+    if pos == "above_zs" and zs:
+        if bi_dir == "UP":
+            return {"action": "持有",
+                    "for_holder": f"结构健康(中枢上方且笔向上), 持有, 止损设中枢上沿 {zs['zg']}",
+                    "for_watcher": "此位置追高无新买点依据, 等回踩中枢上沿企稳(类三买)再考虑",
+                    "stop_px": zs["zg"],
+                    "watch": [f"回落跌破 {zs['zg']} 则离场(回中枢=三买逻辑失效)"]}
+        return {"action": "持有(警惕)",
+                "for_holder": f"中枢上方但最近一笔向下, 持有但收紧止损至 {zs['zg']}",
+                "for_watcher": "等待方向明确",
+                "stop_px": zs["zg"],
+                "watch": [f"收盘跌破 {zs['zg']} 转卖出", "缩量企稳后重新走强则解除警惕"]}
+    if pos == "in_zs" and zs:
+        return {"action": "等待观察",
+                "for_holder": f"中枢内震荡, 持有观察, 底线是中枢下沿 {zs['zd']}",
+                "for_watcher": "中枢内不动手, 等方向选择",
+                "stop_px": zs["zd"],
+                "watch": [f"放量站上中枢上沿 {zs['zg']} 转看多(三买候选)",
+                          f"收盘跌破中枢下沿 {zs['zd']} 转看空, 持仓离场"]}
+    # below_zs 或无中枢
+    if bi_dir == "DOWN":
+        return {"action": "等待观察(弱势)",
+                "for_holder": "弱势结构, 反弹到中枢下沿附近减仓" if zs else "弱势结构, 反弹减仓",
+                "for_watcher": "空仓等待, 不接下落中的刀",
+                "stop_px": None,
+                "watch": ["等底分型出现且下跌出现背驰(一买候选)再评估",
+                          (f"收复中枢下沿 {zs['zd']} 之上才算转强" if zs else "站上前中枢区间才算转强")]}
+    return {"action": "等待观察(反抽)",
+            "for_holder": f"下跌后的反抽, 能否收复 {zs['zd'] if zs else '前低区间'} 是关键, 反抽无力则减仓",
+            "for_watcher": "反抽不追, 等站稳或回落出背驰再说",
+            "stop_px": None,
+            "watch": [(f"放量收复 {zs['zd']} 并站稳看反转" if zs else "放量收复前中枢看反转"),
+                      "反抽缩量衰竭则顺势回避"]}
+
+
+def verdict_sentence(v):
+    parts = [f"操作判定: {v['action']}"]
+    parts.append(f"持仓者: {v['for_holder']}")
+    parts.append(f"空仓者: {v['for_watcher']}")
+    if v.get("stop_px") is not None:
+        parts.append(f"关键价位: {v['stop_px']}")
+    if v.get("watch"):
+        parts.append("观察条件: " + "; ".join(v["watch"]))
+    return "。".join(parts) + "。"
 
 
 def make_summary(symbol, last_date, last_close, day_x, week_x, fresh, confluence, mas, ma_state):
