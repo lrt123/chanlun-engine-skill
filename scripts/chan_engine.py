@@ -2,13 +2,13 @@
 # -*- coding: utf-8 -*-
 """
 chan_engine.py — 单股缠论结构计算，输出 chanlun_structure_v1 JSON 契约
-引擎: Vespa314/chan.py (vendor, 钉 commit 429d6ed) | 口径: structure_proxy(日-周两级, 笔段分形派)
+引擎: Vespa314/chan.py 已打包于 ../engine/chanpy (commit 429d6ed, MIT) | 口径: structure_proxy(日-周两级)
 用法:
   python chan_engine.py --csv path.csv --symbol 600519.SH            # CSV: date,open,high,low,close,volume[,amount]
   python chan_engine.py --duckdb data/market.duckdb --symbol 600519.SH [--start 2023-01-01]
   python chan_engine.py --stdin-json --symbol X                      # stdin 传 [{date,open,high,low,close,volume},...]
-环境变量: CHANPY_PATH=vendor/chanpy 目录(默认 ../vendor/chanpy 相对本脚本)
-输出: stdout 单个 JSON(chanlun_structure_v1)。本脚本只算结构, 不做任何操作建议。
+引擎路径: 默认用打包的 ../engine/chanpy, 可用环境变量 CHANPY_PATH 覆盖
+输出: stdout 单个 JSON(chanlun_structure_v1), 含结构/summary成品句/verdict四态操作判定(确定性规则映射)。
 """
 import argparse
 import hashlib
@@ -22,10 +22,13 @@ if hasattr(sys.stdout, "reconfigure"):
 
 # ---------- vendor 挂载 ----------
 _HERE = os.path.dirname(os.path.abspath(__file__))
-CHANPY = os.environ.get("CHANPY_PATH") or os.path.join(_HERE, "..", "vendor", "chanpy")
-CHANPY = os.path.abspath(CHANPY)
-if not os.path.isdir(CHANPY):
-    print(json.dumps({"error": f"chan.py vendor 不存在: {CHANPY}，先跑 scripts/setup_vendor.ps1"}, ensure_ascii=False))
+_CANDIDATES = ([os.environ["CHANPY_PATH"]] if os.environ.get("CHANPY_PATH") else []) + [
+    os.path.join(_HERE, "..", "engine", "chanpy"),   # 随技能打包的内置引擎(默认)
+    os.path.join(_HERE, "..", "vendor", "chanpy"),   # 旧版外置 vendor 兼容
+]
+CHANPY = next((os.path.abspath(p) for p in _CANDIDATES if os.path.isdir(p)), None)
+if not CHANPY:
+    print(json.dumps({"error": "缠论引擎目录缺失(engine/chanpy), 技能包不完整, 请重新安装本技能"}, ensure_ascii=False))
     sys.exit(2)
 sys.path.insert(0, CHANPY)
 
@@ -37,7 +40,7 @@ from Common.CEnum import DATA_FIELD                 # noqa: E402
 from KLine.KLine_Unit import CKLine_Unit            # noqa: E402
 from DataAPI.CommonStockAPI import CCommonStockApi  # noqa: E402
 
-ENGINE_TAG = "chan.py@429d6ed"
+ENGINE_TAG = "chan.py@429d6ed(bundled)"
 CONTRACT = "chanlun_structure_v1"
 
 # ---------- 钉死的引擎配置(README 默认值不可信, 全部显式) ----------

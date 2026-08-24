@@ -1,6 +1,12 @@
 ---
 name: chanlun-engine-skill
-description: 缠论结构引擎技能：用确定性脚本(chan.py内核)从日K计算分型/笔/线段/中枢/三类买卖点/背驰，输出固定JSON契约，LLM只在结构之上解读。适用于A股个股结构定位、全市场买卖点扫描、复盘报告中的结构坐标层。触发词：缠论、笔、线段、中枢、买卖点、背驰、结构分析。
+description: 用缠论客观分析A股股票。当用户提到 缠论、分型、笔、线段、中枢、背驰、买卖点、K线结构，或想知道某只股票该买该卖该持有还是等待时使用。确定性脚本计算缠论结构并给出四态操作判定(买入候选/持有/卖出减仓/等待观察)与失效价位，AI 只负责解读转述，不心算结构。免费数据源开箱即用，无需注册。
+license: MIT
+compatibility: 需要 Python 3.11+。数据默认走 akshare 免费源(无需账号)，可选同花顺 Financial-API key 增强。纯本地计算，无远程代码下载。
+metadata:
+  author: adsorgcn
+  version: "1.1.0"
+agent_created: true
 ---
 
 # 缠论结构引擎 (chanlun-engine-skill)
@@ -28,17 +34,17 @@ description: 缠论结构引擎技能：用确定性脚本(chan.py内核)从日K
 ## 使用流程
 
 ```bash
-# 首次: 安装引擎 vendor (chan.py @429d6ed, MIT)
-bash scripts/setup_vendor.sh          # Windows: scripts/setup_vendor.ps1
+# 首次: 环境自检+装免费行情源(引擎已随技能打包, 无需下载任何代码)
+python scripts/setup_env.py --recommended
 
-# 单股结构 (输入日K前复权; CSV列: date,open,high,low,close,volume[,amount])
-python scripts/chan_engine.py --symbol 600519.SH --csv day.csv
-python scripts/chan_engine.py --symbol 600519.SH --duckdb data/market.duckdb  # 同花顺marketdb
+# 一条龙: 取数(自动选源: 有同花顺key走官方, 没有走akshare免费源)→算结构与判定
+python scripts/get_data.py --symbol 600519 --out /tmp/k.csv
+python scripts/chan_engine.py --symbol 600519.SH --csv /tmp/k.csv
 
-# 全市场扫描 (最近tail_days根K出现买卖点的候选)
+# 全市场扫描 (需同花顺key+本地marketdb, 建议在服务器跑; 见 references/engine-notes.md)
 python scripts/scan_market.py --duckdb data/market.duckdb --out data/
 
-# 无真实数据时的自测
+# 无网络时自测
 python scripts/make_testdata.py && python scripts/chan_engine.py --symbol TEST --csv testdata.csv
 ```
 

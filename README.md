@@ -36,16 +36,16 @@
 **如果你是开发者**：
 
 ```bash
-npx skills add adsorgcn/chanlun-engine-skill
-# 或手动
-git clone https://github.com/adsorgcn/chanlun-engine-skill
-bash scripts/setup_vendor.sh          # Windows: scripts/setup_vendor.ps1
-python scripts/make_testdata.py       # 无数据先自测
-python scripts/chan_engine.py --symbol TEST --csv testdata.csv
+npx skills add adsorgcn/chanlun-engine-skill     # 或 git clone 本仓库
+python scripts/setup_env.py --recommended        # 自检环境+装免费行情源(引擎已内置, 无需编译下载)
+python scripts/get_data.py --symbol 600519 --out k.csv    # 取数, 不需要任何账号
+python scripts/chan_engine.py --symbol 600519.SH --csv k.csv   # 结构+操作判定
 ```
 
-数据从哪来：任何日K都行（CSV 万能入口，列：date,open,high,low,close,volume）。推荐接
-[同花顺 Financial-API](https://github.com/HiThink-Tech/Financial-API)（免费签 key，自带本地 DuckDB 全市场库，全市场选股就靠它），akshare 等免费源同样能喂。
+**数据源两档**：默认走 akshare 免费行情（无需注册，装完即用，东财断连自动切新浪备用）；
+想更快更稳就按[三步指南](references/getting-started.md)签一把免费的
+[同花顺官方 key](https://github.com/HiThink-Tech/Financial-API)，脚本检测到 key 自动切官方源。
+任何来源的日K CSV 也都能直接喂（列：date,open,high,low,close,volume）。
 
 ## 理论原文在哪
 
