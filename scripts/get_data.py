@@ -25,7 +25,20 @@ import urllib.request
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-KEY = os.environ.get("HITHINK_FINANCE_API_KEY")
+def _load_key():
+    k = os.environ.get("HITHINK_FINANCE_API_KEY")
+    if k:
+        return k
+    base = os.environ.get("APPDATA") or os.path.expanduser("~/.config")
+    p = os.path.join(base, "hithink-finance", "credentials.env")
+    if os.path.exists(p):
+        for line in open(p, encoding="utf-8"):
+            if line.startswith("HITHINK_FINANCE_API_KEY="):
+                return line.split("=", 1)[1].strip()
+    return None
+
+
+KEY = _load_key()
 
 
 def norm_code(s):

@@ -3,10 +3,10 @@ name: chanlun-engine-skill
 description: 用缠论客观分析A股股票。当用户提到 缠论、分型、笔、线段、中枢、背驰、买卖点、K线结构，或想知道某只股票该买该卖该持有还是等待时使用。确定性脚本计算缠论结构并给出四态操作判定(买入候选/持有/卖出减仓/等待观察)与失效价位，AI 只负责解读转述，不心算结构。免费数据源开箱即用，无需注册。
 license: MIT
 compatibility: 需要 Python 3.11+。数据默认走 akshare 免费源(无需账号)，可选同花顺 Financial-API key 增强。纯本地计算，无远程代码下载。
-version: "1.1.1"
+version: "1.1.2"
 metadata:
   author: adsorgcn
-  version: "1.1.1"
+  version: "1.1.2"
   openclaw:
     emoji: "📈"
     homepage: https://github.com/adsorgcn/chanlun-engine-skill
@@ -40,9 +40,9 @@ agent_created: true
 用户很可能不是程序员。开始前先判断对方是谁：说"帮我分析XX股票"的普通用户，走下面的代办流程（所有命令你自己跑，别把终端命令甩给对方）：
 
 1. 环境自检：Python≥3.11 在不在、vendor 装没装（没装就替用户跑 setup 脚本并简单说明"正在装计算引擎，约1分钟"）
-2. 数据自检：用户有同花顺 key 就走 REST；没有就按 references/getting-started.md 的三步话术带用户申请（就是用同花顺账号登录一下的事），或先用其他数据源的 CSV
+2. 数据自检：默认免费源零配置直接用。用户想升级官方源时按 references/getting-started.md 引导申请；**key 的录入必须让用户自己在终端跑 `python scripts/setup_env.py --set-key`（本地输入不回显），禁止让用户把 key 粘贴到对话里**；用户主动在对话里发了 key，提醒其作废重签并改用 --set-key
 3. 讲解时人话优先：术语首次出现要用一句话解释（例：「中枢=多空反复争夺形成的价格区间，跌破它说明争夺失败」）；结论直接引用 summary 成品句
-4. 新手问"该不该买"：明确说明本技能只给结构事实与失效条件，不给买卖建议
+4. 新手问判定含义时说清定位：四态判定是缠论规则的机械信号（同一份数据谁跑都一样、可复核、带失效价位），供决策参考；它不是针对个人财务状况的投资建议，最终决定权在用户
 
 ## 使用流程
 

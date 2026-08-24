@@ -10,9 +10,11 @@ setup_env.py — 环境自检与分层安装 (给 AI 助手替用户跑的, 报�
   python setup_env.py              # 只自检, 报告缺什么
   python setup_env.py --recommended
   python setup_env.py --full
+  python setup_env.py --set-key    # 本地录入同花顺数据钥匙(输入不回显, 不经过AI对话)
 pip 自动走清华镜像, 国内外网络都能装。
 """
 import importlib.util
+import os
 import json
 import subprocess
 import sys
@@ -37,7 +39,32 @@ def pip_install(*pkgs):
     return r.returncode == 0, (r.stderr or "")[-300:]
 
 
+def cred_path():
+    base = os.environ.get("APPDATA") or os.path.expanduser("~/.config")
+    return os.path.join(base, "hithink-finance", "credentials.env")
+
+
+def set_key():
+    """钥匙只在本地终端录入并落本地文件, 绝不经过AI对话记录"""
+    if sys.stdin.isatty():
+        import getpass
+        key = getpass.getpass("粘贴你的同花顺数据钥匙(以 sk-fuyao- 开头, 输入不显示), 回车确认: ").strip()
+    else:
+        key = sys.stdin.readline().strip()
+    if not key.startswith("sk-"):
+        print(json.dumps({"error": "格式不像有效钥匙(应以 sk- 开头), 未保存"}, ensure_ascii=False))
+        sys.exit(1)
+    p = cred_path()
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write("HITHINK_FINANCE_API_KEY=" + key + "\n")
+    print(json.dumps({"saved": p, "message": "钥匙已存本机, 之后取数自动使用官方源"}, ensure_ascii=False))
+
+
 def main():
+    if "--set-key" in sys.argv:
+        set_key()
+        return
     report = {"python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"}
 
     if sys.version_info < (3, 11):
