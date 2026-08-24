@@ -423,6 +423,7 @@ def main():
     ap.add_argument("--stdin-json", action="store_true")
     ap.add_argument("--start")
     ap.add_argument("--tail-days", type=int, default=2)
+    ap.add_argument("--out", help="把JSON写到文件(缺省打到stdout)")
     a = ap.parse_args()
     if a.csv:
         rows = load_csv(a.csv)
@@ -435,7 +436,12 @@ def main():
     if len(rows) < 120:
         print(json.dumps({"error": f"K线不足120根({len(rows)}), 结构不可靠, 拒绝计算"}, ensure_ascii=False))
         sys.exit(1)
-    print(json.dumps(run(a.symbol, rows, a.tail_days), ensure_ascii=False))
+    result = json.dumps(run(a.symbol, rows, a.tail_days), ensure_ascii=False)
+    if a.out:
+        open(a.out, "w", encoding="utf-8").write(result)
+        print(json.dumps({"written": a.out}, ensure_ascii=False))
+    else:
+        print(result)
 
 
 if __name__ == "__main__":

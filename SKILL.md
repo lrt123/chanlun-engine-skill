@@ -17,6 +17,7 @@ agent_created: true
 ## 硬性禁令（违反即错误）
 
 1. 禁止从原始K线心算/目测任何缠论结构（分型、笔、线段、中枢、买卖点、背驰）
+1b. 股票名→代码必须由 get_data.py 解析（--symbol 直接传用户说的名字），禁止凭记忆填代码；报告标题用它返回的 name+symbol，输出前核对与用户所问的是同一只股票
 2. 禁止引用引擎 JSON 中不存在的结构
 3. 禁止把 `sure:false` 的候选升格为"确认"：它是"当前帧"形态学语义，次日可能消失
 4. 操作判定（买入候选/持有/卖出减仓/等待观察）必须原样来自引擎 `verdict` 字段，禁止自创、改写或加码；给判定必须连同关键价位与观察条件一起给
@@ -38,8 +39,10 @@ agent_created: true
 python scripts/setup_env.py --recommended
 
 # 一条龙: 取数(自动选源: 有同花顺key走官方, 没有走akshare免费源)→算结构与判定
-python scripts/get_data.py --symbol 600519 --out /tmp/k.csv
-python scripts/chan_engine.py --symbol 600519.SH --csv /tmp/k.csv
+# --symbol 直接传用户说的股票名或6位代码(脚本自动解析, 严禁自己凭记忆猜代码)
+python scripts/get_data.py --symbol 招商银行 --out k.csv
+# 用上一步输出的 symbol 与 name 字段, 不要自己填
+python scripts/chan_engine.py --symbol <上一步输出的symbol> --csv k.csv
 
 # 全市场扫描 (需同花顺key+本地marketdb, 建议在服务器跑; 见 references/engine-notes.md)
 python scripts/scan_market.py --duckdb data/market.duckdb --out data/
@@ -63,7 +66,7 @@ python scripts/make_testdata.py && python scripts/chan_engine.py --symbol TEST -
 引擎 JSON 的 `summary` 字段是**预拼好的成品结论句**，直接引用，禁止改写数值：
 
 ```
-【{symbol} 缠论分析 · {asof}】
+【{name}({symbol}) 缠论分析 · {asof}】
 {summary.verdict}
 结构定位: {summary.day}
 大级别: {summary.week}

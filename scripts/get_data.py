@@ -43,6 +43,66 @@ def norm_code(s):
     return digits, f"{digits}.{suffix}"
 
 
+def resolve_name(query):
+    """股票名 → (六位码, 带后缀码, 权威名称)。
+    解析顺序: ①打包名录(零网络,首选) ②同花顺搜索(有key,兜新股) ③akshare名录。
+    蠢模型保底: 名称→代码这步必须由脚本确定性完成, 严禁模型凭记忆猜代码。"""
+    table = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_stock_names.csv")
+    if os.path.exists(table):
+        exact, part = [], []
+        with open(table, encoding="utf-8") as f:
+            next(f)
+            for line in f:
+                code_full, name = line.strip().split(",", 1)
+                if name == query:
+                    exact.append((code_full, name))
+                elif query in name:
+                    part.append((code_full, name))
+        pick = exact or part
+        if len(pick) == 1:
+            full, name = pick[0]
+            return full.split(".")[0], full, name
+        if len(pick) > 1:
+            raise SystemExit(json.dumps({"error": f"「{query}」匹配到多只股票, 请让用户确认要哪只",
+                "candidates": [f"{c} {n}" for c, n in pick[:5]]}, ensure_ascii=False))
+        # 名录没有(可能是新股) → 继续走在线解析
+    if KEY:
+        q = urllib.parse.urlencode({"q": query})
+        req = urllib.request.Request(f"https://fuyao.aicubes.cn/api/meta/tickers/search?{q}",
+                                     headers={"X-api-key": KEY})
+        try:
+            b = json.loads(urllib.request.urlopen(req, timeout=20).read())
+            items = (b.get("data") or {}).get("item") or []
+            exact = [i for i in items if i.get("name") == query]
+            pick = (exact or items)
+            if len(pick) > 1 and not exact:
+                raise SystemExit(json.dumps({"error": f"「{query}」匹配到多只股票, 请让用户确认",
+                    "candidates": [f"{i.get('thscode')} {i.get('name')}" for i in pick[:5]]}, ensure_ascii=False))
+            if pick:
+                full = pick[0]["thscode"]
+                return full.split(".")[0], full, pick[0].get("name", query)
+        except SystemExit:
+            raise
+        except Exception:
+            pass  # 搜索失败退回akshare名录
+    import akshare as ak
+    df = ak.stock_info_a_code_name()
+    exact = df[df["name"] == query]
+    if exact.empty:
+        part = df[df["name"].str.contains(query, na=False)]
+        if part.empty:
+            raise SystemExit(json.dumps({"error": f"找不到股票「{query}」, 请确认名称或直接给6位代码"},
+                                        ensure_ascii=False))
+        if len(part) > 1:
+            raise SystemExit(json.dumps({"error": f"「{query}」匹配到多只股票, 请让用户确认",
+                "candidates": [f"{r['code']} {r['name']}" for _, r in part.head(5).iterrows()]},
+                ensure_ascii=False))
+        exact = part
+    code6 = str(exact.iloc[0]["code"]).zfill(6)
+    _, full = norm_code(code6)
+    return code6, full, str(exact.iloc[0]["name"])
+
+
 def fetch_akshare(code6, years):
     """免费源, 双通道: 东财(主) → 新浪(备)。东财对部分网络环境(尤其海外IP)会断连。"""
     import akshare as ak
@@ -112,7 +172,11 @@ def main():
     ap.add_argument("--out", help="输出CSV路径, 缺省打到stdout")
     ap.add_argument("--source", choices=["auto", "akshare", "hithink"], default="auto")
     a = ap.parse_args()
-    code6, code_full = norm_code(a.symbol)
+    if re.search(r"[^0-9A-Za-z.\s]", a.symbol):        # 含中文等 → 名称解析
+        code6, code_full, name = resolve_name(a.symbol.strip())
+    else:
+        code6, code_full = norm_code(a.symbol)
+        name = None
 
     src = a.source
     if src == "auto":
@@ -131,7 +195,7 @@ def main():
     if a.out:
         f.close()
         print(json.dumps({"written": a.out, "bars": len(rows), "source": src,
-                          "symbol": code_full}, ensure_ascii=False))
+                          "symbol": code_full, "name": name}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
