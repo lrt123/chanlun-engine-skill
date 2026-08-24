@@ -10,7 +10,7 @@
 | 自写 | 对拍成本极高(中枢对齐率实证0.0-0.42) | — | ❌ 排除 |
 
 chan.py 注意：README 按作者2.2万行私有完整版写的，开源版约5300行，**以 quick_guide.md 为准**；
-上游 2026-06-25 后静默——vendor+钉commit，遇 bug 自行 patch（MIT 允许）。
+上游 2026-06-25 后静默，vendor+钉commit，遇 bug 自行 patch（MIT 允许）。
 
 ## 配置陷阱（README 默认值不可信，已在 chan_engine.py 全部显式钉死）
 
@@ -22,7 +22,7 @@ chan.py 注意：README 按作者2.2万行私有完整版写的，开源版约53
 | `min_zs_cnt` | — | — | 1 |
 | `macd_algo` | — | peak | peak（24课"辅助判断"本义） |
 
-配置指纹：输出 JSON 的 `meta.config_hash` 是配置的 md5 前8位——对拍/回归时先核对它。
+配置指纹：输出 JSON 的 `meta.config_hash` 是配置的 md5 前8位，对拍/回归时先核对它。
 
 ## chanlun_structure_v1 字段明细
 
