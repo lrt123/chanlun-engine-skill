@@ -3,10 +3,10 @@ name: chanlun-engine-skill
 description: 用缠论客观分析A股股票。当用户提到 缠论、分型、笔、线段、中枢、背驰、买卖点、K线结构，或想知道某只股票该买该卖该持有还是等待时使用。确定性脚本计算缠论结构并给出四态操作判定(买入候选/持有/卖出减仓/等待观察)与失效价位，AI 只负责解读转述，不心算结构。免费数据源开箱即用，无需注册。
 license: MIT
 compatibility: 需要 Python 3.11+。数据默认走 akshare 免费源(无需账号)，可选同花顺 Financial-API key 增强。纯本地计算，无远程代码下载。
-version: "1.1.2"
+version: "1.1.3"
 metadata:
   author: adsorgcn
-  version: "1.1.2"
+  version: "1.1.3"
   openclaw:
     emoji: "📈"
     homepage: https://github.com/adsorgcn/chanlun-engine-skill

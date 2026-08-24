@@ -33,9 +33,32 @@ def _load_key():
     p = os.path.join(base, "hithink-finance", "credentials.env")
     if os.path.exists(p):
         for line in open(p, encoding="utf-8"):
+            if line.startswith("HITHINK_FINANCE_API_KEY_DPAPI="):
+                return _dpapi_unprotect(line.split("=", 1)[1].strip())
             if line.startswith("HITHINK_FINANCE_API_KEY="):
                 return line.split("=", 1)[1].strip()
     return None
+
+
+def _dpapi_unprotect(b64):
+    import base64
+    import ctypes
+    import ctypes.wintypes as wt
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wt.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    raw = base64.b64decode(b64)
+    buf = ctypes.create_string_buffer(raw, len(raw))
+    bin_ = BLOB(len(raw), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+    bout = BLOB()
+    if not ctypes.windll.crypt32.CryptUnprotectData(
+            ctypes.byref(bin_), None, None, None, None, 0, ctypes.byref(bout)):
+        return None
+    try:
+        return ctypes.string_at(bout.pbData, bout.cbData).decode()
+    finally:
+        ctypes.windll.kernel32.LocalFree(bout.pbData)
 
 
 KEY = _load_key()

@@ -187,10 +187,16 @@ class CChan:
         assert isinstance(self.data_src, str)
         if self.data_src.find("custom:") < 0:
             raise CChanException("load src type error", ErrCode.SRC_DATA_TYPE_ERR)
+        # 安全化: 原实现按字符串动态 import 任意模块, 已改为白名单(vendor patch)
         package_info = self.data_src.split(":")[1]
         package_name, cls_name = package_info.split(".")
-        import importlib
-        module = importlib.import_module(f"DataAPI.{package_name}")
+        _ALLOWED = {"MEM_API", "csvAPI"}
+        if package_name not in _ALLOWED:
+            raise CChanException("custom data src not in allowlist", ErrCode.SRC_DATA_TYPE_ERR)
+        import sys as _sys
+        module = _sys.modules.get(f"DataAPI.{package_name}")
+        if module is None:
+            from DataAPI import csvAPI as module
         return getattr(module, cls_name)
 
     def load(self, step=False):

@@ -44,6 +44,27 @@ def cred_path():
     return os.path.join(base, "hithink-finance", "credentials.env")
 
 
+def _dpapi_protect(data):
+    """Windows 用户级 DPAPI 加密(仅本机本用户可解), 纯 ctypes 零依赖"""
+    import base64
+    import ctypes
+    import ctypes.wintypes as wt
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wt.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    buf = ctypes.create_string_buffer(data, len(data))
+    bin_ = BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+    bout = BLOB()
+    if not ctypes.windll.crypt32.CryptProtectData(
+            ctypes.byref(bin_), None, None, None, None, 0, ctypes.byref(bout)):
+        raise OSError("DPAPI 加密失败")
+    try:
+        return base64.b64encode(ctypes.string_at(bout.pbData, bout.cbData)).decode()
+    finally:
+        ctypes.windll.kernel32.LocalFree(bout.pbData)
+
+
 def set_key():
     """钥匙只在本地终端录入并落本地文件, 绝不经过AI对话记录"""
     if sys.stdin.isatty():
@@ -56,9 +77,18 @@ def set_key():
         sys.exit(1)
     p = cred_path()
     os.makedirs(os.path.dirname(p), exist_ok=True)
+    if os.name == "nt":
+        line = "HITHINK_FINANCE_API_KEY_DPAPI=" + _dpapi_protect(key.encode()) + "\n"
+        how = "DPAPI 加密(仅本机本用户可解)"
+    else:
+        line = "HITHINK_FINANCE_API_KEY=" + key + "\n"
+        how = "文件权限600"
     with open(p, "w", encoding="utf-8") as f:
-        f.write("HITHINK_FINANCE_API_KEY=" + key + "\n")
-    print(json.dumps({"saved": p, "message": "钥匙已存本机, 之后取数自动使用官方源"}, ensure_ascii=False))
+        f.write(line)
+    if os.name != "nt":
+        os.chmod(p, 0o600)
+    print(json.dumps({"saved": p, "protection": how,
+                      "message": "钥匙已存本机, 之后取数自动使用官方源"}, ensure_ascii=False))
 
 
 def main():

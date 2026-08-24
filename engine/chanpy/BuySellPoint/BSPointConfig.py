@@ -74,8 +74,12 @@ class CPointConfig:
         self.macd_algo = _d[macd_algo]
 
     def set(self, k, v):
-        v = _parse_inf(v)
+        # 安全化: 原实现为 exec(f"self.{k} = {v}"), 已改为直接赋值(vendor patch, 行为等价)
+        if v == 'float("inf")' or v == "float('inf')":
+            v = float("inf")
+        elif v == 'float("-inf")' or v == "float('-inf')":
+            v = float("-inf")
         if k == "macd_algo":
             self.SetMacdAlgo(v)
         else:
-            exec(f"self.{k} = {v}")
+            setattr(self, k, v)
