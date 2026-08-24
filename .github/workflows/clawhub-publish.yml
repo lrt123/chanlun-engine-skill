@@ -12,6 +12,9 @@ on:
       - 'AGENTS.md'
       - 'README.md'
 
+permissions:
+  contents: write
+
 jobs:
   publish:
     runs-on: ubuntu-latest
