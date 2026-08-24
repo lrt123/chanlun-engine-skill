@@ -1,9 +1,9 @@
 ---
-name: chanlun-structure
+name: chanlun-engine-skill
 description: 缠论结构引擎技能——用确定性脚本(chan.py内核)从日K计算分型/笔/线段/中枢/三类买卖点/背驰，输出固定JSON契约，LLM只在结构之上解读。适用于A股个股结构定位、全市场买卖点扫描、复盘报告中的结构坐标层。触发词：缠论、笔、线段、中枢、买卖点、背驰、结构分析。
 ---
 
-# 缠论结构引擎 (chanlun-structure)
+# 缠论结构引擎 (chanlun-engine-skill)
 
 脚本算一切结构，你（LLM）只在结构之上说话。这不是风格偏好，是实证结论：
 两套确定性引擎对拍，中枢对齐率仅 0.0-0.42——缠论结构对算法口径极度敏感，

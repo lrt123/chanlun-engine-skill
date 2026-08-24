@@ -1,4 +1,10 @@
-# chanlun-structure · 缠论结构引擎 Agent Skill
+# chanlun-engine-skill · 缠论结构引擎 Agent Skill
+
+[![Install with skills](https://skills.sh/b/adsorgcn/chanlun-engine-skill)](https://skills.sh/adsorgcn/chanlun-engine-skill)
+
+```bash
+npx skills add adsorgcn/chanlun-engine-skill
+```
 
 > 脚本算一切结构，LLM 只在结构之上说话。
 
@@ -24,7 +30,7 @@
 ## 快速开始
 
 ```bash
-git clone <本仓库>
+git clone https://github.com/adsorgcn/chanlun-engine-skill
 bash scripts/setup_vendor.sh        # 拉取 chan.py @429d6ed (MIT), Windows 用 .ps1
 python scripts/make_testdata.py     # 无真实数据先自测
 python scripts/chan_engine.py --symbol TEST --csv testdata.csv | python -m json.tool
