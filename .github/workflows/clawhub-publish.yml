@@ -38,5 +38,4 @@ jobs:
             --slug chanlun-engine-skill \
             --name chanlun-engine-skill \
             --version "$VERSION" \
-            --changelog "Auto-published from GitHub commit ${{ github.sha }}" \
-            || echo ">>> Publish failed (version may already exist)"
+            --changelog "Auto-published from GitHub commit ${{ github.sha }}"
