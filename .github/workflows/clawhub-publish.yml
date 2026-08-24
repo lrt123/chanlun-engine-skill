@@ -42,3 +42,17 @@ jobs:
             --name chanlun-engine-skill \
             --version "$VERSION" \
             --changelog "Auto-published from GitHub commit ${{ github.sha }}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: GitHub Release (同版本, 已存在则跳过)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo ">>> release v$VERSION 已存在, 跳过"
+          else
+            gh release create "v$VERSION" \
+              --repo "${{ github.repository }}" \
+              --title "v$VERSION" \
+              --generate-notes
+          fi
