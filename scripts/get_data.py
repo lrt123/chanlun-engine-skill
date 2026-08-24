@@ -25,7 +25,7 @@ import urllib.request
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-KEY = os.environ.get("HITHINK_FINANCE_API_KEY") or os.environ.get("FUYAO_TOKEN")
+KEY = os.environ.get("HITHINK_FINANCE_API_KEY")
 
 
 def norm_code(s):
