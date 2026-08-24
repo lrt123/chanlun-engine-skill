@@ -1,0 +1,42 @@
+name: Publish to ClawHub
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'SKILL.md'
+      - 'scripts/**'
+      - 'references/**'
+      - 'engine/**'
+      - 'AGENTS.md'
+      - 'README.md'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ClawHub CLI
+        run: npm install -g clawhub@latest
+
+      - name: Login to ClawHub
+        run: clawhub login --token "${{ secrets.CLAWHUB_TOKEN }}"
+
+      - name: Publish skill
+        run: |
+          VERSION=$(grep '^version:' SKILL.md | head -1 | awk '{print $2}' | tr -d '"' | tr -d "'")
+          if [ -z "$VERSION" ]; then
+            echo ">>> No version in SKILL.md frontmatter, abort"; exit 1
+          fi
+          clawhub publish . \
+            --slug chanlun-engine-skill \
+            --name chanlun-engine-skill \
+            --version "$VERSION" \
+            --changelog "Auto-published from GitHub commit ${{ github.sha }}" \
+            || echo ">>> Publish failed (version may already exist)"
