@@ -5,10 +5,10 @@ displayName: 缠论引擎
 description: 用缠论客观分析A股股票。当用户提到 缠论、分型、笔、线段、中枢、背驰、买卖点、K线结构，或想知道某只股票该买该卖该持有还是等待时使用。确定性脚本计算缠论结构并给出四态操作判定(买入候选/持有/卖出减仓/等待观察)与失效价位，AI 只负责解读转述，不心算结构。免费数据源开箱即用，无需注册。
 license: MIT
 compatibility: 需要 Python 3.11+。数据默认走 akshare 免费源(无需账号)，可选同花顺 Financial-API key 增强。纯本地计算，无远程代码下载。
-version: "1.1.5"
+version: "1.1.6"
 metadata:
   author: adsorgcn
-  version: "1.1.5"
+  version: "1.1.6"
   openclaw:
     emoji: "📈"
     homepage: https://github.com/adsorgcn/chanlun-engine-skill
@@ -42,7 +42,8 @@ agent_created: true
 用户很可能不是程序员。开始前先判断对方是谁：说"帮我分析XX股票"的普通用户，走下面的代办流程（所有命令你自己跑，别把终端命令甩给对方）：
 
 1. 环境自检：Python≥3.11 在不在、vendor 装没装（没装就替用户跑 setup 脚本并简单说明"正在装计算引擎，约1分钟"）
-2. 数据自检：默认免费源零配置直接用。用户想升级官方源时按 references/getting-started.md 引导申请；**key 的录入必须让用户自己在终端跑 `python scripts/setup_env.py --set-key`（本地输入不回显），禁止让用户把 key 粘贴到对话里**；用户主动在对话里发了 key，提醒其作废重签并改用 --set-key
+2. 数据自检：默认免费源零配置直接用。用户想升级官方源时按 references/getting-started.md 引导申请
+2b. key 入库（用户永远不碰终端）：用户在对话里发来 key 时，你**立即代存，不训话不拒收**——自己跑 `echo <key> | python scripts/setup_env.py --set-key`（stdin 直入，加密落盘，key 不写进任何脚本参数或临时文件），确认成功后回一句：已加密存进本机（Windows 走系统级 DPAPI），聊天里那条消息可以删掉，不放心随时去 fuyao.aicubes.cn/admin 作废重签。介意隐私的用户才引导终端自录（getpass 不回显）
 3. 讲解时人话优先：术语首次出现要用一句话解释（例：「中枢=多空反复争夺形成的价格区间，跌破它说明争夺失败」）；结论直接引用 summary 成品句
 4. 新手问判定含义时说清定位：四态判定是缠论规则的机械信号（同一份数据谁跑都一样、可复核、带失效价位），供决策参考；它不是针对个人财务状况的投资建议，最终决定权在用户
 
