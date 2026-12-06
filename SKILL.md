@@ -7,7 +7,7 @@ license: MIT
 compatibility: 需要 Python 3.11+。数据默认走 akshare 免费源(无需账号)，可选同花顺 Financial-API key 增强。纯本地计算，无远程代码下载。
 version: "1.1.8"
 metadata:
-  author: adsorgcn
+  author: iLang Inc.
   version: "1.1.8"
   openclaw:
     emoji: "📈"
