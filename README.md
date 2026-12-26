@@ -69,3 +69,8 @@ python scripts/chan_engine.py --symbol 600519.SH --csv k.csv   # 结构+操作�
 ## License
 
 MIT（计算内核 [chan.py](https://github.com/Vespa314/chan.py) 亦为 MIT）。理论原文版权归缠中说禅（李彪）。
+
+
+## 多级别验证（实验）
+
+新增独立 5m/30m/日K 逐时点证据验证器，不改变原默认日线版。见 [多级别验证说明](references/multi-level-evidence.md)。

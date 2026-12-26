@@ -104,3 +104,8 @@ python scripts/make_testdata.py && python scripts/chan_engine.py --symbol TEST -
 
 - [references/chanlun-core.md](references/chanlun-core.md) — 理论完备性16项清单，全部锚定原文课号
 - [references/engine-notes.md](references/engine-notes.md) — 引擎口径、配置陷阱、契约字段明细
+
+
+## 多级别验证（实验，显式启用）
+
+当用户要求真实次级别证据时，使用 `scripts/multi_level_confirm.py` 与[数据契约、状态和复盘方法](references/multi-level-evidence.md)，区分候选、笔sure、跨级别结构证据及首次可知时刻。缺失分钟数据则等待；不把任一结果当作原著的严格证明或自动下单指令。默认日线分析保持不变。
