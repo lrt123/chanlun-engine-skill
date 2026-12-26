@@ -1,6 +1,8 @@
 """Regression checks, no network and no real account data."""
 import sys
 import unittest
+import tempfile
+import struct
 from datetime import datetime as DT, date, timedelta
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
@@ -51,6 +53,14 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(s.live(a))
         s.add(bar(a.pivot+timedelta(minutes=5),10,12,8,11))
         self.assertFalse(s.live(a))
+
+    def test_tdx_etf_thousandth_price_and_unsigned_volume(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"sh588000.day"
+            p.write_bytes(struct.pack("<5If2I",20260617,1828,1940,1819,1939,6500000000.0,3474306997,0))
+            b=m.parse_rows(p,"day",price_scale=1000)[0]
+            self.assertAlmostEqual(b.close,1.939)
+            self.assertEqual(b.volume,3474306997)
 
     def test_prefix_invariance(self):
         days=[date(2026,7,i) for i in (20,21,22,23,24,27,28,29,30,31)]

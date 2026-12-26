@@ -54,14 +54,16 @@ def session_ends(d: date, minutes: int) -> tuple[datetime, ...]:
 def stamp(ct):
     return datetime(ct.year, ct.month, ct.day, ct.hour, ct.minute)
 
-def parse_rows(path: Path, level: str) -> list[Bar]:
+def parse_rows(path: Path, level: str, price_scale: float = 100) -> list[Bar]:
     if level == "day" and path.suffix.lower() == ".day":
+        if not math.isfinite(price_scale) or price_scale <= 0:
+            raise ValueError("TDX daily price scale must be positive")
         raw = path.read_bytes()
         if len(raw) % 32:
             raise ValueError("Invalid TDX .day file length")
         rows = [Bar(datetime.strptime(str(d), "%Y%m%d").replace(hour=15),
-                    o/100, h/100, l/100, c/100, float(v))
-                for d,o,h,l,c,_,v,_ in struct.iter_unpack("<5if2i", raw)
+                    o/price_scale, h/price_scale, l/price_scale, c/price_scale, float(v))
+                for d,o,h,l,c,_,v,_ in struct.iter_unpack("<5If2I", raw)
                 if d > 0 and min(o,h,l,c) > 0 and v > 0]
     else:
         if path.suffix.lower() == ".json":
@@ -323,6 +325,7 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--symbol",required=True)
     ap.add_argument("--daily",type=Path,required=True)
+    ap.add_argument("--daily-price-scale",type=float,default=100,help="TDX .day only: 100 for stocks, 1000 for ETF")
     ap.add_argument("--m30",type=Path,required=True)
     ap.add_argument("--m5",type=Path,required=True)
     ap.add_argument("--start",required=True,help="earliest pivot/observation date in CST; use a lookback before target day")
@@ -335,7 +338,7 @@ def main():
     end=datetime.fromisoformat(a.asof) if len(a.asof)>10 else datetime.fromisoformat(a.asof+"T15:00")
     if start.tzinfo or end.tzinfo or start>end:
         ap.error("use naive CST timestamps with start <= asof")
-    rows={lev:parse_rows(path,lev) for lev,path in
+    rows={lev:parse_rows(path,lev,price_scale=a.daily_price_scale) for lev,path in
           {"day":a.daily,"30m":a.m30,"5m":a.m5}.items()}
     warm={"30m":a.m30_from,"5m":a.m5_from,"day":None}
     rows={lev:[b for b in bs if b.ts<=end and (warm[lev] is None or b.ts.date()>=warm[lev])]

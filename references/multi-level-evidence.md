@@ -41,3 +41,6 @@ https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_MarketData.g
 
 
 验证：5项离线单测通过；真实案例截至7/30 14:00与延长到8/10的前80条事件完全一致；人为删去13:15五分钟K线或破坏其聚合OHLC均拒绝跨级别证据。
+
+
+TDX ETF .day price units are thousandths: pass `--daily-price-scale 1000` explicitly. Stock .day default 100. Volume is unsigned 32-bit (do not drop high volume days). This switch only applies to .day files, never normalized CSV/JSON.
