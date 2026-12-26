@@ -44,3 +44,16 @@ https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_MarketData.g
 
 
 TDX ETF .day price units are thousandths: pass `--daily-price-scale 1000` explicitly. Stock .day default 100. Volume is unsigned 32-bit (do not drop high volume days). This switch only applies to .day files, never normalized CSV/JSON.
+
+
+## 统一分钟行情口径（实验）
+
+原始分钟行情可以由通达信客户端“系统 → 盘后数据下载”下载 5 分钟线（需有相应行情权限），例如聚焦生益科技 600183 从 2026-01-01 到 2026-12-25，路径通常是 vipdoc/sh/fzline/sh600183.lc5。券商行情 CSV 也可用，只需字段 timestamp,open,high,low,close,volume，必须是北京时间的已完成K线结束时刻、同一不复权价。不要使用交易接口，不需要实盘账户下单。按行情权限获取数据，不绕过付费限制。
+
+```bash
+python scripts/minute_source_audit.py --left sh600183.lc5 --right sina_5m.json --daily sh600183.day --start 2026-07-27 --asof 2026-07-31 --out-dir audit_600183
+```
+
+生成各自规范5分钟及由完整六根5分钟聚合的30分钟 CSV，和独立的 audit.json，包含来源文件 SHA256、逐字段不同数、缺失时间标签、日K聚合对账和样例。必须使用新目录；原始文件只读。不要把不同来源拼成连续K线而掩盖差异，不因某一来源更赚钱而选择它。输出可以直接喂给 multi_level_confirm.py。用于ETF的独立 .day 请指定 --daily-price-scale 1000；.lc5 价格本身已经是人民币浮点数，不需要除以1000。
+
+生益科技测试中，公开HF 1m合成5m和新浪5m在7/27–7/31的240根重叠K线里仅33根完整OHLC一致；标准分钟结束分组的收盘平均绝对误差约0.0264元，相差绝大部分为小幅价格差。前后各挪1分钟都更差，不能将差别解释为简单时间偏移。日低97.51元一致，但5分钟普通一买笔标签不一致。需使用独立原生行情复核，再选择数据源开展前向验证。尚未取得原生 lc5 文件，不宣称已确定哪个数据源正确。
