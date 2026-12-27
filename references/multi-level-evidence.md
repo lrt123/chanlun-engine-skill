@@ -57,3 +57,21 @@ python scripts/minute_source_audit.py --left sh600183.lc5 --right sina_5m.json -
 生成各自规范5分钟及由完整六根5分钟聚合的30分钟 CSV，和独立的 audit.json，包含来源文件 SHA256、逐字段不同数、缺失时间标签、日K聚合对账和样例。必须使用新目录；原始文件只读。不要把不同来源拼成连续K线而掩盖差异，不因某一来源更赚钱而选择它。输出可以直接喂给 multi_level_confirm.py。用于ETF的独立 .day 请指定 --daily-price-scale 1000；.lc5 价格本身已经是人民币浮点数，不需要除以1000。
 
 生益科技测试中，公开HF 1m合成5m和新浪5m在7/27–7/31的240根重叠K线里仅33根完整OHLC一致；标准分钟结束分组的收盘平均绝对误差约0.0264元，相差绝大部分为小幅价格差。前后各挪1分钟都更差，不能将差别解释为简单时间偏移。日低97.51元一致，但5分钟普通一买笔标签不一致。需使用独立原生行情复核，再选择数据源开展前向验证。尚未取得原生 lc5 文件，不宣称已确定哪个数据源正确。
+
+## Nested 1m bridge (research only)
+
+`nested_bridge.py` is a separate experiment, not a change to the original daily scanner or the strict 30m/5m evidence rule. Fixed timeframes remain proxies, not mathematical proof of recursive Chan levels.
+
+- Require a current sure ordinary 30m `1`. At its exact constituent low, require a sure 5m down pen ending the down segment, hidden `1p`, zero multi-pen centres and divergence ratio within the existing engine threshold. The 5m point remains a **non-ordinary** candidate.
+- Require an ordinary 1m `1` at the exact constituent low of that 5m bar, with sure pen **and completed down segment** containing at least one multi-pen centre. Do not merely check a lower-timeframe MACD signal.
+- Require at least 120 prior bars per level, matching OHLC between every complete 5m bar and its 1m constituents after 1m warm-up, 5m/daily agreement on observed daily closes, full session grid, and no known lower low. Optional 09:30 auction belongs to the first 5m bar but is not a continuous-trading 1m bar. Any source mismatch suppresses the research evidence; don't fill or shift data.
+- Report earliest evidence only at a closed, reconciled 5m boundary. `nested_intraday` is distinct from `nested_daily`; the latter retains the actual daily types and strict-stack status. A single 3b must not be treated as a 2+3 stack. Record withdrawals and changed state as data arrives. No use of the pivot price as an executable entry. `independent_5m` means five-minute price aggregates were cross-checked, not that individual 1m ticks were independently certified. `derived_5m` is only internal consistency.
+
+Example (all times Beijing; unadjusted data):
+
+    python scripts/nested_bridge.py --daily sh600183.day --m5 sh600183.lc5 --m1 sh600183_1m.csv --start 2026-07-21 --asof 2026-07-31 --provenance independent_5m --out evidence.json
+
+Input 1m CSV: timestamp,open,high,low,close,volume (end-labelled). Data must be obtained through authorized access; the public TDX client permits old 5m history but limits 1m to the most recent 100 days, so 2026-07 source is third-party in the example. Use one fixed prospective source/warm-up policy; no changing the start after observing profitability.
+
+**Correction of the preliminary Sina case:** TDX native 5m and the cached HF 1m aggregate agree on all 240 bars July 27–31, while Sina agrees with only 33. TDX confirms a sure short 5m down pen at 13:10 on July 30 with divergence ratio 0.777, but zero 5m centres, so the original strict 5m ordinary-one condition is not met. The third-party 1m history from July 16–31 aggregates to all 576 TDX 5m bars, though individual 1m bars remain unverified; its 13:04 low 97.51 has a sure 1m B1 at 13:05 and completed down segment at 13:27. The new bridge emits 14:00 on July 30 and daily single 3b evidence at 15:00 July 31. This is a development case, not a profitability test.
+Initial non-development checks (cached HF 1m with derived 5m, daily cross-check, not independent native 5m): seven previously frozen ordinary 2+3 candidates with matching 30m B1 but no original dual evidence, and eight confirmed daily 3b candidates without ordinary 2 from a fixed hash-ordered sample of 30 cached stocks, excluding 600183. All 15 covered; 0 new bridge passes. At final cutoff seven lack ordinary 30m B1, seven lack the eligible 5m short endpoint, one lacks completed 1m ordinary B1 at the same low. Sparse exploratory checks only; not proof of improvement, nor a representative out-of-sample market-wide test.

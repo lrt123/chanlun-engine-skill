@@ -141,9 +141,10 @@ def stack_check(p, kl):
     return bool(good), detail
 
 class Stream:
-    def __init__(self, level):
+    def __init__(self, level, kl_type=None):
         self.level = level
-        self.kl = CKLine_List(LEVELS[level],CChanConfig(dict(core.CHAN_CONFIG,trigger_step=True)))
+        self.kl_type = LEVELS[level] if kl_type is None else kl_type
+        self.kl = CKLine_List(self.kl_type,CChanConfig(dict(core.CHAN_CONFIG,trigger_step=True)))
         self.pre = None
         self.bars = []
         self.by_day = defaultdict(list)
@@ -156,7 +157,7 @@ class Stream:
         k = CKLine_Unit({F.FIELD_TIME: CTime(t.year,t.month,t.day,t.hour,t.minute,auto=False),
                         F.FIELD_OPEN:b.open,F.FIELD_HIGH:b.high,F.FIELD_LOW:b.low,
                         F.FIELD_CLOSE:b.close,F.FIELD_VOLUME:b.volume})
-        k.kl_type=LEVELS[self.level]
+        k.kl_type=self.kl_type
         k.set_idx(len(self.bars))
         k.set_pre_klu(self.pre)
         self.pre=k
